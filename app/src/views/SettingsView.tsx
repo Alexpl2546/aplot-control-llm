@@ -15,7 +15,7 @@ import { DEFAULT_CONFIG } from "../types/config";
 import { ENGINE_NAMES, LOCAL_ENGINES } from "../lib/engineModels";
 import { Button, Input, Panel, Select, Switch } from "../components/ui/Primitives";
 import { chooseModelLocation } from "../services/modelImport";
-import { pickDirectory, pickExecutable } from "../services/dialog";
+import { pickBasaltConfig, pickDirectory, pickExecutable } from "../services/dialog";
 import { discoverStrataModels } from "../services/tauri";
 import { StrataEngines } from "./StrataEngines";
 import { StrataRouterState } from "./StrataRouterState";
@@ -71,6 +71,7 @@ export function SettingsView() {
   const [showRouterApiKey, setShowRouterApiKey] = useState(false);
   const [strataRootPath, setStrataRootPath] = useState(settings.strataRootPath);
   const [basaltRootPath, setBasaltRootPath] = useState(settings.basaltRootPath);
+  const [basaltConfigPath, setBasaltConfigPath] = useState(settings.basaltConfigPath);
   const [strataConfigPath, setStrataConfigPath] = useState(settings.strataConfigPath);
   const [strataHost, setStrataHost] = useState(settings.strataHost);
   const [strataPort, setStrataPort] = useState(String(settings.strataPort));
@@ -91,6 +92,7 @@ export function SettingsView() {
   useEffect(() => { setRouterApiKey(settings.routerApiKey); }, [settings.routerApiKey]);
   useEffect(() => { setStrataRootPath(settings.strataRootPath); }, [settings.strataRootPath]);
   useEffect(() => { setBasaltRootPath(settings.basaltRootPath); }, [settings.basaltRootPath]);
+  useEffect(() => { setBasaltConfigPath(settings.basaltConfigPath); }, [settings.basaltConfigPath]);
   useEffect(() => { setStrataConfigPath(settings.strataConfigPath); }, [settings.strataConfigPath]);
   useEffect(() => { setStrataHost(settings.strataHost); }, [settings.strataHost]);
   useEffect(() => { setStrataPort(String(settings.strataPort)); }, [settings.strataPort]);
@@ -98,8 +100,8 @@ export function SettingsView() {
 
   const [autoError, setAutoError] = useState("");
   /* Text fields save themselves shortly after typing stops, like every other setting here. */
-  const draftKey = JSON.stringify([binary, directories, routerHost, routerPort, routerMaxLoaded, routerApiKey, strataRootPath, strataConfigPath, strataHost, strataPort, strataApiKey, basaltRootPath]);
-  const savedKey = JSON.stringify([settings.binaryPath, settings.modelDirectories.join("\n"), settings.routerHost, String(settings.routerPort), String(settings.routerMaxLoadedModels), settings.routerApiKey, settings.strataRootPath, settings.strataConfigPath, settings.strataHost, String(settings.strataPort), settings.strataApiKey, settings.basaltRootPath]);
+  const draftKey = JSON.stringify([binary, directories, routerHost, routerPort, routerMaxLoaded, routerApiKey, strataRootPath, strataConfigPath, strataHost, strataPort, strataApiKey, basaltRootPath, basaltConfigPath]);
+  const savedKey = JSON.stringify([settings.binaryPath, settings.modelDirectories.join("\n"), settings.routerHost, String(settings.routerPort), String(settings.routerMaxLoadedModels), settings.routerApiKey, settings.strataRootPath, settings.strataConfigPath, settings.strataHost, String(settings.strataPort), settings.strataApiKey, settings.basaltRootPath, settings.basaltConfigPath]);
   const pendingSave = useRef<() => void>(() => undefined);
   pendingSave.current = () => { if (draftKey !== savedKey) void savePaths(true); };
   useEffect(() => {
@@ -190,6 +192,7 @@ export function SettingsView() {
         routerApiKey: effectiveRouterApiKey,
         strataRootPath: strataRootPath.trim(),
         basaltRootPath: basaltRootPath.trim(),
+        basaltConfigPath: basaltConfigPath.trim(),
         strataConfigPath: strataConfigPath.trim(),
         strataHost: strataHost.trim(),
         strataPort: strataPortNumber,
@@ -247,6 +250,12 @@ export function SettingsView() {
         <Setting label={t("basalt.root")} help={t("basalt.requirements")}>
           <div className="pathControl enginePath"><Input value={basaltRootPath} onChange={event => setBasaltRootPath(event.target.value)}/>
             <Button disabled={!isTauri()} onClick={() => void pickDirectory(basaltRootPath || undefined).then(path => { if (path) setBasaltRootPath(path); }).catch(error => notify("error", String(error)))}>{t("actions.browse")}</Button></div>
+        </Setting>
+        <Setting label={t("basalt.config")} help={t("basalt.configHelp")}>
+          <div className="pathControl enginePath">
+            <Input value={basaltConfigPath} onChange={event => setBasaltConfigPath(event.target.value)}/>
+            <Button disabled={!isTauri()} onClick={() => void pickBasaltConfig().then(path => { if (path) setBasaltConfigPath(path); }).catch(error => notify("error", String(error)))}>{t("actions.browse")}</Button>
+          </div>
         </Setting>
         <Button type="button" onClick={() => { useControlStore.setState({ settingsOpen: false }); setView("models"); }}>{t("nav.library")}</Button>
       </Panel>}

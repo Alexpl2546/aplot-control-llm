@@ -59,7 +59,7 @@ const endpointForSettings = (config: LaunchConfig, settings: AppSettings) => {
   if (settings.serverEngine === "strata") return `http://${settings.strataHost}:${settings.strataPort}`;
   return settings.serverMode === "router" ? `http://${settings.routerHost}:${settings.routerPort}` : `http://${config.host}:${config.port}`;
 };
-const RUN_SETTING_KEYS: (keyof AppSettings)[] = ["serverEngine", "serverMode", "binaryPath", "routerHost", "routerPort", "routerMaxLoadedModels", "routerAutoload", "routerApiKey", "legacyEngineId", "strataRootPath", "strataConfigPath", "strataHost", "strataPort", "strataApiKey", "basaltRootPath"];
+const RUN_SETTING_KEYS: (keyof AppSettings)[] = ["serverEngine", "serverMode", "binaryPath", "routerHost", "routerPort", "routerMaxLoadedModels", "routerAutoload", "routerApiKey", "legacyEngineId", "strataRootPath", "strataConfigPath", "strataHost", "strataPort", "strataApiKey", "basaltRootPath", "basaltConfigPath"];
 const mergeRunSettings = (base: AppSettings, source: AppSettings): AppSettings => {
   const merged = { ...base };
   for (const key of RUN_SETTING_KEYS) (merged as Record<string, unknown>)[key] = source[key];
@@ -456,7 +456,7 @@ export const useControlStore = create<ControlState>((set, get) => ({
         modelPath: source.path, modelAlias: model.name, modelBytes: source.sizeBytes, modelArchitecture: source.architecture,
         port: 8095, parallel: 1, ctxSize: Math.min(source.contextLength || DEFAULT_CONFIG.ctxSize, DEFAULT_CONFIG.ctxSize),
       };
-      settingsPatch = { serverEngine: engine };
+      settingsPatch = { serverEngine: engine, basaltConfigPath: "" };
     }
     const previous = get();
     const runDrafts = previous.selectedRunId ? { ...previous.runDrafts, [previous.selectedRunId]: { config: previous.config, settings: previous.settings, dirty: previous.dirty } } : previous.runDrafts;

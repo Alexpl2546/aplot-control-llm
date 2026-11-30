@@ -216,6 +216,8 @@ pub(crate) fn inspect_pack(path: &Path) -> Result<BasaltPackInfo, String> {
 pub(crate) struct StartBasaltServerRequest {
     pub root_path: String,
     pub model_path: String,
+    #[serde(default)]
+    pub config_path: String,
     pub host: String,
     pub port: u16,
     #[serde(default)]
@@ -227,6 +229,33 @@ pub(crate) struct StartBasaltServerRequest {
 
 fn resolved_path(value: &str) -> PathBuf {
     PathBuf::from(value.trim())
+}
+
+pub(crate) fn config_model_path(config_path: &std::path::Path) -> Result<PathBuf, String> {
+    let config_path = config_path
+        .canonicalize()
+        .map_err(|error| format!("Cannot open the Basalt configuration: {error}"))?;
+    let json = std::fs::read_to_string(&config_path)
+        .map_err(|error| format!("Cannot read the Basalt configuration: {error}"))?;
+    let config: Value = serde_json::from_str(json.trim_start_matches('\u{feff}'))
+        .map_err(|error| format!("Invalid Basalt configuration JSON: {error}"))?;
+    if config["version"].as_u64() != Some(2) {
+        return Err("Aplot requires a version 2 Basalt configuration.".into());
+    }
+    let models = config["models"]
+        .as_array()
+        .filter(|models| models.len() == 1)
+        .ok_or("Aplot requires exactly one model in the Basalt configuration.")?;
+    let name = models[0]["model"]
+        .as_str()
+        .filter(|name| !name.trim().is_empty())
+        .ok_or("The Basalt configuration must specify a model pack.")?;
+    config_path
+        .with_file_name(name)
+        .canonicalize()
+        .map_err(|error| {
+            format!("Cannot open the model pack from the Basalt configuration: {error}")
+        })
 }
 
 fn root_path(value: &str) -> Result<PathBuf, String> {
@@ -267,7 +296,7 @@ fn host_endpoint(host: &str, port: u16) -> Result<String, String> {
 
 pub(crate) fn prepare_start_request(
     request: StartBasaltServerRequest,
-) -> Result<(StartServerRequest, BasaltPackInfo), String> {
+) -> Result<(StartServerRequest, PathBuf), String> {
     let root = root_path(&request.root_path)?;
     if request.parallel == 0 || request.parallel > 8 {
         return Err("Basalt parallel must be between 1 and 8.".into());
@@ -312,10 +341,23 @@ pub(crate) fn prepare_start_request(
     } else {
         host.into()
     };
-    let mut args = vec![
-        "serve".into(),
-        "--model".into(),
-        model_path.to_string_lossy().into_owned(),
+    let mut args = vec!["serve".into()];
+    let config_path = request.config_path.trim();
+    if config_path.is_empty() {
+        args.extend(["--model".into(), model_path.to_string_lossy().into_owned()]);
+    } else {
+        let config_path = resolved_path(config_path)
+            .canonicalize()
+            .map_err(|error| format!("Cannot open the Basalt configuration: {error}"))?;
+        if config_model_path(&config_path)? != model_path {
+            return Err("The Basalt configuration must reference the selected model pack.".into());
+        }
+        args.extend([
+            "--config".into(),
+            config_path.to_string_lossy().into_owned(),
+        ]);
+    }
+    args.extend([
         "--host".into(),
         host_arg,
         "--port".into(),
@@ -324,11 +366,11 @@ pub(crate) fn prepare_start_request(
         request.context_tokens.to_string(),
         "--parallel".into(),
         request.parallel.to_string(),
-    ];
+    ]);
     if request.parallel > 1 {
         args.push("--slot-full-context".into());
     }
-    if model.vision {
+    if model.vision && config_path.is_empty() {
         args.extend(["--vision".into(), "dynamic".into()]);
     }
     Ok((
@@ -345,7 +387,7 @@ pub(crate) fn prepare_start_request(
             working_directory: Some(root.to_string_lossy().into_owned()),
             api_key: (!api_key.is_empty()).then_some(api_key),
         },
-        model,
+        model_path,
     ))
 }
 
@@ -719,16 +761,17 @@ mod tests {
         let metadata = br#"{"format":"basalt","version":2,"name":"vision-fixture","gguf_kv":{"general.architecture":"llama","llama.context_length":32768}}"#;
         fs::write(&pack_path, pack_fixture(metadata, true)).unwrap();
 
-        let (launch, model) = prepare_start_request(StartBasaltServerRequest {
+        let mut request = StartBasaltServerRequest {
             root_path: root.to_string_lossy().into_owned(),
             model_path: pack_path.to_string_lossy().into_owned(),
+            config_path: String::new(),
             host: "127.0.0.1".into(),
             port: 8123,
             api_key: None,
             context_tokens: 32768,
             parallel: 2,
-        })
-        .unwrap();
+        };
+        let (launch, model_path) = prepare_start_request(request.clone()).unwrap();
 
         assert_eq!(launch.backend.as_deref(), Some("basalt"));
         assert_eq!(launch.endpoint.as_deref(), Some("http://127.0.0.1:8123"));
@@ -754,7 +797,26 @@ mod tests {
             crate::engine_adapters::argument_value(&launch.args, &["--model"]),
             Some(expected_model_path.as_str())
         );
-        assert_eq!(model.input_modalities, ["text", "image"]);
+        assert_eq!(model_path.to_string_lossy(), expected_model_path);
+
+        let config_path = root.join("basalt.json");
+        request.config_path = config_path.to_string_lossy().into_owned();
+        let write_config = |model: &std::path::Path| {
+            fs::write(
+                &config_path,
+                serde_json::json!({"version": 2, "models": [{"model": model}]}).to_string(),
+            )
+            .unwrap();
+        };
+        write_config(&pack_path);
+        let (launch, resolved) = prepare_start_request(request.clone()).unwrap();
+        assert_eq!(resolved, model_path);
+        assert!(launch.args.iter().any(|arg| arg == "--config"));
+        assert!(!launch.args.iter().any(|arg| arg == "--model"));
+        write_config(&root.join("bin/basalt.exe"));
+        assert!(prepare_start_request(request)
+            .unwrap_err()
+            .contains("selected model"));
 
         let _ = fs::remove_dir_all(root);
         let _ = fs::remove_file(pack_path);

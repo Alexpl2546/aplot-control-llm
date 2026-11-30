@@ -94,6 +94,7 @@ export interface AppSettings {
   serverEngine: ServerEngine | "";
   legacyEngineId?: string | null;
   basaltRootPath: string;
+  basaltConfigPath: string;
   strataRootPath: string;
   strataConfigPath: string;
   strataHost: string;
@@ -324,6 +325,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   benchmarkRuns: 5,
   serverEngine: "llama_cpp",
   basaltRootPath: "",
+  basaltConfigPath: "",
   strataRootPath: "",
   strataConfigPath: "",
   strataHost: "127.0.0.1",

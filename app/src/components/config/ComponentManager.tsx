@@ -130,7 +130,8 @@ export function ComponentManager() {
     const isSelected = selected.includes(module.id);
     const expanded = open.includes(module.id);
     const hasPaths = present || !!module.externalPath;
-    const installable = status === "absent" && !!updates?.components.some(item => item.id === module.id);
+    const installable = (status === "absent" || status === "external")
+      && !!updates?.components.some(item => item.id === module.id && !item.installedVersion);
     const keepPython = module.id === "python_runtime" && present && pythonNeeded;
     const pathsId = `component-paths-${module.id}`;
     return <article key={module.id} className={clsx("componentCard", `is-${status}`, isSelected && "isSelected", module.blocked && "isBlocked", update && "hasUpdate", isUpdating && "isUpdating")} style={{ "--i": index } as CSSProperties}>

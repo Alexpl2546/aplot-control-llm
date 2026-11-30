@@ -1517,6 +1517,8 @@
   "basalt.pack": "Пакет модели (.basalt)",
   "basalt.context": "Контекст на запрос, токены",
   "basalt.parallel": "Параллельные запросы",
+  "basalt.config": "Конфигурация Basalt (.json)",
+  "basalt.configHelp": "Необязательный файл Basalt формата v2 с настройками для выбранной модели.",
   "basalt.requirements": "Требуются NVIDIA Blackwell, драйвер R580 или новее, библиотеки CUDA 13 и окружение Python в папке установки.",
   "basalt.catalog": "Пакеты моделей Basalt",
   "basalt.downloadHelp": "Пакет модели — один файл .basalt. Выберите его в каталоге или вставьте прямую ссылку на публичный файл Hugging Face.",

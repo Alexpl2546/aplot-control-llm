@@ -9,13 +9,16 @@ import { Button, Input, Panel } from "../ui/Primitives";
 
 export function BasaltModelCard() {
   const { t } = useTranslation();
-  const { config, libraryModels, busy, updateConfig, replaceConfig, setView, notify } = useControlStore();
+  const { config, settings, libraryModels, busy, updateConfig, updateSettings, replaceConfig, setView, notify } = useControlStore();
   const packs = libraryModels.filter(model => model.sources.basalt);
   const options = packs.map(model => ({ value: model.path, label: model.name, description: model.path }));
   if (/\.basalt$/i.test(config.modelPath) && !options.some(item => pathKey(item.value) === pathKey(config.modelPath))) {
     options.unshift({ value: config.modelPath, label: config.modelPath.split(/[\\/]/).pop() ?? config.modelPath, description: config.modelPath });
   }
   const choose = (path: string) => {
+    if (pathKey(path) !== pathKey(config.modelPath) && settings.basaltConfigPath) {
+      void updateSettings({ basaltConfigPath: "" }).catch(error => notify("error", String(error)));
+    }
     const selected = packs.find(model => pathKey(model.path) === pathKey(path));
     replaceConfig({
       ...config, engine: "basalt", modelPath: path, modelAlias: selected?.name || path.split(/[\\/]/).pop()?.replace(/\.basalt$/i, ""),

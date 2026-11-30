@@ -157,11 +157,7 @@ fn entries(
             let mut entry = ModuleEntry {
                 id: (*id).into(),
                 name: (*name).into(),
-                versions: paths
-                    .iter()
-                    .filter_map(|p| p.file_name())
-                    .map(|s| s.to_string_lossy().into_owned())
-                    .collect(),
+                versions: paths.iter().filter_map(|p| version_label(id, p)).collect(),
                 paths: paths
                     .iter()
                     .map(|p| p.to_string_lossy().into_owned())
@@ -178,15 +174,18 @@ fn entries(
                     .map(|c| c.path.clone()),
             };
             let active = active_version(id, &paths);
-            entry.current = active
-                .and_then(|path| path.file_name())
-                .map(|name| name.to_string_lossy().into_owned());
+            entry.current = active.and_then(|path| version_label(id, path));
+            let configs = strata_configurations(id, active);
             for path in &paths {
                 let root = roots.iter().find(|root| path.starts_with(root)).unwrap();
                 match inspect_tree(root, path) {
                     Ok(size) => {
                         entry.bytes = entry.bytes.saturating_add(size);
-                        if active.is_some_and(|current| current != path) {
+                        if active.is_some_and(|current| current != path)
+                            && !configs
+                                .iter()
+                                .any(|config| references_directory(config, path))
+                        {
                             entry.old_bytes = entry.old_bytes.saturating_add(size);
                         }
                     }
@@ -225,6 +224,55 @@ fn entries(
             entry
         }))
         .collect()
+}
+
+fn version_label(id: &str, path: &Path) -> Option<String> {
+    let name = path.file_name()?.to_string_lossy();
+    Some(if id == "strata" {
+        crate::component_updates::strata_package_version(path)
+            .unwrap_or_else(|| name.strip_prefix("control-").unwrap_or(&name).to_owned())
+    } else {
+        name.into_owned()
+    })
+}
+
+fn strata_configurations(id: &str, active: Option<&PathBuf>) -> Vec<serde_json::Value> {
+    if id != "strata" {
+        return Vec::new();
+    }
+    active
+        .and_then(|path| fs::read_dir(path).ok())
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+        .filter(|entry| {
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            name.starts_with("strata-")
+                && name.ends_with(".json")
+                && entry.file_type().is_ok_and(|kind| kind.is_file())
+        })
+        .filter_map(|entry| {
+            let bytes = fs::read(entry.path()).ok()?;
+            serde_json::from_slice(&bytes).ok()
+        })
+        .collect()
+}
+
+fn references_directory(value: &serde_json::Value, directory: &Path) -> bool {
+    match value {
+        serde_json::Value::String(text) => {
+            crate::strata_installation::rebase_path(text, &directory.to_string_lossy(), "")
+                .is_some()
+        }
+        serde_json::Value::Array(values) => values
+            .iter()
+            .any(|value| references_directory(value, directory)),
+        serde_json::Value::Object(values) => values
+            .values()
+            .any(|value| references_directory(value, directory)),
+        _ => false,
+    }
 }
 /// The installed version folder that installations.json points at.
 fn active_version<'a>(id: &str, paths: &'a [PathBuf]) -> Option<&'a PathBuf> {
@@ -559,7 +607,14 @@ fn remove_old_versions(
             continue;
         }
         let _lock = lock_store(root)?;
+        let configs = strata_configurations(id, Some(&current));
         for path in old {
+            if configs
+                .iter()
+                .any(|config| references_directory(config, &path))
+            {
+                continue;
+            }
             let result = inspect_tree(root, &path).and_then(|_| {
                 if is_active(std::slice::from_ref(&path)) {
                     return Err("component-process-active".into());

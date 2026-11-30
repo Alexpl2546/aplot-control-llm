@@ -1517,6 +1517,8 @@
   "basalt.pack": "Model pack (.basalt)",
   "basalt.context": "Context per request, tokens",
   "basalt.parallel": "Parallel requests",
+  "basalt.config": "Basalt configuration (.json)",
+  "basalt.configHelp": "Optional Basalt v2 configuration for the selected model.",
   "basalt.requirements": "Requires NVIDIA Blackwell, an R580 or newer driver, CUDA 13 runtime libraries and a Python environment in the installation folder.",
   "basalt.catalog": "Basalt model packs",
   "basalt.downloadHelp": "The published model consists of one .basalt file. Use a direct link to a public Hugging Face file or choose a pack from the catalog.",

@@ -87,7 +87,7 @@ fn validate_catalog(recipes: Vec<StrataRecipe>) -> Result<Vec<StrataRecipe>, Str
     Ok(recipes)
 }
 async fn read_catalog(root: &Path, with_hardware: bool) -> Result<Vec<StrataRecipe>, String> {
-    let python = root.join(".venv/Scripts/python.exe");
+    let python = crate::strata::python_path(root);
     if !python.is_file() {
         return Err("Install the Strata component and its Python environment first".into());
     }
@@ -332,7 +332,7 @@ pub async fn start_strata_model_preparation(
         .ok_or("This model is not supported by the installed Strata component; refresh the catalog or update Strata")?;
     let family = recipe.family.clone();
     let model = recipe.model.clone();
-    let python = root.join(".venv/Scripts/python.exe");
+    let python = crate::strata::python_path(&root);
     if !python.is_file() {
         return Err("Install the Strata component and its Python environment first".into());
     }

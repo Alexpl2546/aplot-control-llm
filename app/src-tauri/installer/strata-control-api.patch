@@ -1,0 +1,82 @@
+--- a/serve/server.py
++++ b/serve/server.py
+@@ -5473,6 +5473,8 @@
+                 # #4636: prompt tokens the prefix cache already held for the running request (RESUME): the Context gauge's Cached share
+                 "reused": int(getattr(self.engine, "reused", 0) or 0) if s.get("busy") else None,
+                 "tok_s_window_s": RATE_WINDOW_S if state == "generating" else None}
++        live["ttft_ms"] = round(max(0.0, s["first_token"] - s["started"]) * 1000, 1) \
++            if s.get("first_token") and s.get("started") else None
+         if state == "reading" and progress:
+             live["prompt_read"], live["prompt_total"] = progress
+         par = int(getattr(self.engine, "batch", 0) or 0)
+@@ -6690,6 +6692,8 @@
+                                 "projection": (sampling or {}).get("experimental_speed_projection") is not False
+                                 if loaded else None,
+                                 "time": started, "duration_s": round(time.time() - started, 1), "finish": finish,
++                                "ttft_ms": round(max(0.0, st["first_token"] - started) * 1000, 1)
++                                if st.get("first_token") else None,
+                                 "gen": getattr(self.engine, "gen", None),       # #4636: the engine process this record is from
+                                 "prompt_tokens": seen, "reused": last.get("reused"), "output_tokens": n,
+                                 "first_engine_token_s": first_engine_token_s,
+@@ -7543,8 +7547,48 @@
+             self._json(401, {"error": {"type": "authentication_error", "message": "missing or wrong telemetry key"}})
+             return False
+ 
++        def _openapi(self):
++            auth = [{"BearerAuth": []}, {"ApiKeyHeader": []}]
++
++            def operation(summary, protected=False):
++                value = {"summary": summary, "responses": {"200": {"description": "Successful response"}}}
++                if protected:
++                    value["security"] = auth
++                return value
++
++            return {
++                "openapi": "3.0.3",
++                "info": {"title": "Strata Local API", "version": "1.0.0",
++                         "description": "Local inference and monitoring API provided by Strata."},
++                "paths": {
++                    "/health": {"get": operation("Check server health and model status")},
++                    "/status": {"get": operation("Read current inference status")},
++                    "/metrics": {"get": operation("Read server and request metrics", True)},
++                    "/metrics/prometheus": {"get": operation("Read metrics in Prometheus format", True)},
++                    "/settings": {"get": operation("Read shared inference defaults", True),
++                                  "post": operation("Update shared inference defaults", True)},
++                    "/mcp": {"get": operation("Read MCP server and tool status", True)},
++                    "/v1/status": {"get": operation("Read versioned server status", True)},
++                    "/v1/models": {"get": operation("List the loaded model", True)},
++                    "/v1/chat/completions": {"post": operation("Generate using the OpenAI chat format", True)},
++                    "/v1/chat/completions/input_tokens": {
++                        "post": operation("Count prompt input tokens without running inference", True)},
++                    "/v1/messages": {"post": operation("Generate using the Anthropic Messages format", True)},
++                    "/v1/messages/count_tokens": {"post": operation("Count Anthropic prompt tokens", True)},
++                    "/v1/responses": {"post": operation("Generate using the OpenAI Responses format", True)},
++                },
++                "components": {"securitySchemes": {
++                    "BearerAuth": {"type": "http", "scheme": "bearer"},
++                    "ApiKeyHeader": {"type": "apiKey", "in": "header", "name": "x-api-key"},
++                }},
++            }
++
+         def do_GET(self):
+             path = self.path.split("?")[0].rstrip("/")
++            if path == "/openapi.json":
++                if self._authorized():
++                    self._json(200, self._openapi())
++                return
+             if path.startswith("/v1/") and self._foreign_page(body=False):
+                 return
+             if path.startswith("/tool-media/"):
+@@ -8101,6 +8145,12 @@
+                     self._json(code, body)
+                 elif path == "/v1/chat/completions":
+                     self._openai(req)
++                elif path == "/v1/chat/completions/input_tokens":
++                    req = svc.with_shared(req, "openai")
++                    messages, tools, kw = openai_to_messages(req)
++                    stop_strings(req)
++                    check_request_sampling(req)
++                    self._json(200, {"input_tokens": len(svc.encode_prompt(messages, tools, kw, store=False))})
+                 elif path == "/v1/messages":
+                     self._anthropic(req)
+                 elif path == "/v1/messages/count_tokens":

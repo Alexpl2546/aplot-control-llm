@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAt": "2026-10-26",
+  "reviewedAt": "2026-11-28",
   "python": "3.12",
   "dependencies": {
     "uv": {
@@ -25,7 +25,7 @@
       "id": "llama_cpp",
       "name": "llama.cpp",
       "kind": "engine",
-      "version": "b11723",
+      "version": "b12774",
       "method": "archive",
       "entry": "llama-server.exe",
       "repository": "https://github.com/ggml-org/llama.cpp",
@@ -35,9 +35,9 @@
       },
       "artifacts": {
         "binary": {
-          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b11723/llama-b11723-bin-win-vulkan-x64.zip",
-          "sha256": "60d0f9e505998808be9dfc9eed8f6d1a40a3e17d7fce193161b411b59e8c488c",
-          "size": 32315464
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12774/llama-b12774-bin-win-vulkan-x64.zip",
+          "sha256": "d29a16265d26ef7598209caaf1a544cbfa6abe2858c24b0ce4ae6bff87a76f22",
+          "size": 39160850
         }
       },
       "licenses": [
@@ -53,44 +53,44 @@
       "id": "strata",
       "name": "Strata",
       "kind": "engine",
-      "version": "0.1.50",
-      "method": "strata",
+      "version": "0.1.70",
+      "method": "strata-control",
       "entry": "setup.py",
       "repository": "https://github.com/Niko1221/Strata",
       "description": {
         "ru": "Локальный инференс на NVIDIA и AMD",
-        "en": "NVIDIA / AMD; Python installed automatically"
+        "en": "NVIDIA / AMD; bundled Python runtime"
       },
       "artifacts": {
         "source": {
-          "url": "https://github.com/Niko1221/Strata/archive/4b9e05a2a806a3fe24f7b2560d98626c37dade35.zip",
-          "sha256": "6e86bf485ff73700417ba63ff86133f4df7efd3a35f42994ed51eb2c89b4a854",
-          "size": 33381429
+          "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.23/strata-control-0.1.70-windows-x86_64.zip",
+          "sha256": "e820f85237464d8dcfbec3d65d39765a5b378a5f7de9067774c4d22781f6ed5a",
+          "size": 68055221
         },
         "cuda12": {
-          "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.6/strata-engine-0.1.50-windows-x86_64-cuda-cuda12.tar.gz",
-          "sha256": "89db02d7a23ea76edf1869bd3f6e054975e59958610f3d44774522f309ef420a",
-          "size": 823561094
+          "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.23/strata-engine-0.1.70-windows-x86_64-cuda-cuda12.tar.gz",
+          "sha256": "3219710d577bd8a5d7227be101c53b3b596f6aeb8eb97a8e52f56e350ece549d",
+          "size": 754380159
         },
         "cuda13": {
-          "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.6/strata-engine-0.1.50-windows-x86_64-cuda-cuda13.tar.gz",
-          "sha256": "a9643e2f5dd5c62e734d2980484c320d41da0160fc4932bf638b7f34e38e74f5",
-          "size": 581368579
+          "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.23/strata-engine-0.1.70-windows-x86_64-cuda-cuda13.tar.gz",
+          "sha256": "b8a45d1c495af4ff37fe7a1db530646214ffee80a99145aefd856f2d9cfd6757",
+          "size": 494708298
         },
         "hip-rdna2": {
-          "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.6/strata-engine-0.1.50-windows-x86_64-hip-rdna2.tar.gz",
-          "sha256": "50ea870ed5860e2d5a36f712ae164e35afacf3d51e7e8386b513237fa22c20c4",
-          "size": 168361591
+          "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.23/strata-engine-0.1.70-windows-x86_64-hip-rdna2.tar.gz",
+          "sha256": "5a81da2d9c1a69f9fb57a120bc9b133676dd664645a84870d96b025927dcc5f3",
+          "size": 167432757
         },
         "hip-rdna3": {
-          "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.6/strata-engine-0.1.50-windows-x86_64-hip-rdna3.tar.gz",
-          "sha256": "2b6d191b3e3a0b3c8895a88be6663249d19adbf9085c90db2750c4093a1f1779",
-          "size": 268379533
+          "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.23/strata-engine-0.1.70-windows-x86_64-hip-rdna3.tar.gz",
+          "sha256": "c363f4424164e283393dfed9b41ea0a96dcb90a25aff92aa649504e3573033e4",
+          "size": 220409439
         },
         "hip-rx9070": {
-          "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.6/strata-engine-0.1.50-windows-x86_64-hip-rx9070.tar.gz",
-          "sha256": "75f83ea81e6f151d5ebd39365bb4a93463246b9baeeaf98a51bc2b8ced4905e1",
-          "size": 563393685
+          "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.23/strata-engine-0.1.70-windows-x86_64-hip-rx9070.tar.gz",
+          "sha256": "2b659bcaaeca67b8a1030dcfa4262dba774a69d184760363bfb62535667c88de",
+          "size": 537065648
         }
       },
       "licenses": [
@@ -99,16 +99,15 @@
         "cuda"
       ],
       "dependencyIds": [
-        "msvc",
-        "python"
+        "msvc"
       ],
-      "dependencyLabel": "Microsoft Visual C++, Python; CUDA runtime bundled"
+      "dependencyLabel": "Microsoft Visual C++; Python and CUDA runtime bundled"
     },
     {
       "id": "basalt",
       "name": "Basalt",
       "kind": "engine",
-      "version": "0.5.5",
+      "version": "0.5.7",
       "method": "basalt",
       "entry": "bin/basalt.exe",
       "repository": "https://github.com/jesdga95/basalt",
@@ -118,9 +117,9 @@
       },
       "artifacts": {
         "binary": {
-          "url": "https://github.com/jesdga95/basalt/releases/download/v0.5.5/basalt-v0.5.5-windows-x64.zip",
-          "sha256": "6302711b30d934aaa6b9bdde6250a34ae1f4a4dcc8b247da7993d353193b71fe",
-          "size": 67547512
+          "url": "https://github.com/jesdga95/basalt/releases/download/v0.5.7/basalt-v0.5.7-windows-x64.zip",
+          "sha256": "dfb71d0a91b114a2969d44524dcd85fcb0547e2ffadb2f5b3499885218122881",
+          "size": 70553484
         }
       },
       "licenses": [
@@ -164,9 +163,9 @@
       "id": "codex",
       "name": "Codex CLI",
       "kind": "agent",
-      "version": "0.163.0",
+      "version": "0.172.0",
       "method": "archive",
-      "entry": "codex-x86_64-pc-windows-msvc.exe",
+      "entry": "codex.exe",
       "repository": "https://github.com/openai/codex",
       "description": {
         "ru": "Агент OpenAI: команды, файлы, навыки и вход через ChatGPT",
@@ -174,9 +173,9 @@
       },
       "artifacts": {
         "binary": {
-          "url": "https://github.com/openai/codex/releases/download/rust-v0.163.0/codex-x86_64-pc-windows-msvc.exe.zip",
-          "sha256": "dabdb4d16aaf10fea40b74811c96efddcd9138f122163b69ed604fcb3eb704c3",
-          "size": 167080091
+          "url": "https://github.com/openai/codex/releases/download/rust-v0.172.0/codex-package-x86_64-pc-windows-msvc.tar.gz",
+          "sha256": "b723674d7caf26a3f55121a02d6cad8f3ac8ddf5860747a6edde1c904cf593af",
+          "size": 218274372
         }
       },
       "licenses": [
@@ -192,7 +191,7 @@
       "id": "claude",
       "name": "Claude Code",
       "kind": "agent",
-      "version": "2.1.292",
+      "version": "2.1.326",
       "method": "binary",
       "entry": "claude.exe",
       "repository": "https://github.com/anthropics/claude-code",
@@ -202,9 +201,9 @@
       },
       "artifacts": {
         "binary": {
-          "url": "https://downloads.claude.ai/claude-code-releases/2.1.292/win32-x64/claude.exe",
-          "sha256": "eb95bb65955f8b1702e800815f9a2c0388a5de0f196c354c7ee1dd5cb9a2ba23",
-          "size": 254858400
+          "url": "https://downloads.claude.ai/claude-code-releases/2.1.326/win32-x64/claude.exe",
+          "sha256": "44e85ac6d3e36b924a0d631d3f69c13a6907491115d71e97c8eb6160c82b2aed",
+          "size": 378067616
         }
       },
       "licenses": [

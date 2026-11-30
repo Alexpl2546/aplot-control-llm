@@ -19,6 +19,8 @@
       File "${APLOT_INSTALLER_DIR}\components.json"
       File "${APLOT_INSTALLER_DIR}\apply_strata_patch.py"
       File "${APLOT_INSTALLER_DIR}\strata-api.patch"
+      File "${APLOT_INSTALLER_DIR}\prepare_strata_control.py"
+      File "${APLOT_INSTALLER_DIR}\strata-control-api.patch"
       StrCpy $1 ""
       ${If} $INSTDIR != "${PLACEHOLDER_INSTALL_DIR}"
         StrCpy $1 '--suggested-directory "$INSTDIR"'
@@ -47,6 +49,8 @@
       CopyFiles /SILENT "$INSTDIR\installer\components.json" "$PLUGINSDIR\aplot-wizard\components.json"
       CopyFiles /SILENT "$INSTDIR\installer\apply_strata_patch.py" "$PLUGINSDIR\aplot-wizard\apply_strata_patch.py"
       CopyFiles /SILENT "$INSTDIR\installer\strata-api.patch" "$PLUGINSDIR\aplot-wizard\strata-api.patch"
+      CopyFiles /SILENT "$INSTDIR\installer\prepare_strata_control.py" "$PLUGINSDIR\aplot-wizard\prepare_strata_control.py"
+      CopyFiles /SILENT "$INSTDIR\installer\strata-control-api.patch" "$PLUGINSDIR\aplot-wizard\strata-control-api.patch"
       HideWindow
       ExecWait '"$PLUGINSDIR\aplot-wizard\Aplot-Maintenance.exe" --maintenance --app-directory "$INSTDIR" --core-uninstaller "$INSTDIR\uninstall.exe" --probe "$PLUGINSDIR\aplot-wizard\aplot-probe.exe"' $0
       SetErrorLevel $0

@@ -1,6 +1,7 @@
 use crate::db::{record_event, DbState};
 use serde::{Deserialize, Serialize};
 use std::{
+    path::PathBuf,
     process::Stdio,
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -378,20 +379,22 @@ pub(crate) async fn start_inner(
         }) {
             return Err("Pass the Basalt API key through the protected profile field, not command-line arguments.".into());
         }
-        if let Some(pair) = request.args.windows(2).find(|pair| pair[0] == "--model") {
-            let model_path = std::path::Path::new(&pair[1]);
-            if crate::domain::paths::is_aplot_staging_path(model_path)
-                || !model_path
-                    .file_name()
-                    .and_then(|name| name.to_str())
-                    .is_some_and(|name| name.to_ascii_lowercase().ends_with(".basalt"))
-            {
-                return Err("Choose a published .basalt model pack.".into());
-            }
-            crate::basalt::inspect_pack(model_path)?;
-        } else {
-            return Err("A Basalt model pack is required.".into());
+        let model = crate::engine_adapters::argument_value(&request.args, &["--model"]);
+        let config = crate::engine_adapters::argument_value(&request.args, &["--config"]);
+        let model_path = match (model, config) {
+            (Some(path), None) => std::path::PathBuf::from(path),
+            (None, Some(path)) => crate::basalt::config_model_path(std::path::Path::new(path))?,
+            _ => return Err("Specify one Basalt model pack or configuration.".into()),
+        };
+        if crate::domain::paths::is_aplot_staging_path(&model_path)
+            || !model_path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.to_ascii_lowercase().ends_with(".basalt"))
+        {
+            return Err("Choose a published .basalt model pack.".into());
         }
+        crate::basalt::inspect_pack(&model_path)?;
     } else if backend != "strata" {
         if let Some(pair) = request
             .args
@@ -454,7 +457,12 @@ pub(crate) async fn start_inner(
             None => {}
         }
     }
-    let mut command = Command::new(&request.binary_path);
+    let executable = if backend == "llama-server" {
+        crate::components::relocated_path("llama_cpp", &request.binary_path)
+    } else {
+        PathBuf::from(&request.binary_path)
+    };
+    let mut command = Command::new(executable);
     command
         .args(&command_args)
         .stdout(Stdio::piped())

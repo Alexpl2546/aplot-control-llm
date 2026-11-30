@@ -56,7 +56,7 @@ fn executable(app: &AppHandle) -> Result<PathBuf, String> {
     if let Ok(p) =
         std::fs::read_to_string(crate::db::connection_data_dir(app)?.join("claude-executable.txt"))
     {
-        let p = PathBuf::from(p.trim());
+        let p = crate::components::relocated_managed_executable("claude", p.trim());
         if p.is_absolute()
             && p.is_file()
             && p.extension().is_some_and(|s| s.eq_ignore_ascii_case("exe"))
