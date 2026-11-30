@@ -33,7 +33,10 @@ export function CliPreview() {
         if (!settings.basaltRootPath || !config.modelPath) return `# ${t("basalt.downloadHelp")}`;
         const quote = (value: string) => `'${value.replaceAll("'", "''")}'`;
         const binary = `${settings.basaltRootPath.replace(/[\\/]+$/, "")}\\bin\\basalt.exe`;
-        return `& ${quote(binary)} serve --model ${quote(config.modelPath)} --host ${quote(config.host)} --port ${config.port} --max-context ${config.ctxSize} --parallel ${config.parallel}${config.parallel > 1 ? " --slot-full-context" : ""}${config.apiKey ? " --api-key-file 'key-file'" : ""}`;
+        const model = settings.basaltConfigPath
+          ? `--config ${quote(settings.basaltConfigPath)}`
+          : `--model ${quote(config.modelPath)}`;
+        return `& ${quote(binary)} serve ${model} --host ${quote(config.host)} --port ${config.port} --max-context ${config.ctxSize} --parallel ${config.parallel}${config.parallel > 1 ? " --slot-full-context" : ""}${config.apiKey ? " --api-key-file 'key-file'" : ""}`;
       }
       if (settings.serverEngine === "strata") {
         if (!settings.strataRootPath || !settings.strataConfigPath) return `# ${t("config.strataText")}`;

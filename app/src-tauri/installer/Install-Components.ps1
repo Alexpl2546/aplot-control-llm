@@ -116,7 +116,11 @@ function Assert-Artifact($Artifact) {
 function Test-ComponentPath([string]$Id,[string]$Path,[switch]$AllowIncomplete) {
   if (!$Path) { return $false }
   if (!$AllowIncomplete -and (Test-Path -LiteralPath (Join-Path $Path 'aplot-installing.json')) -and !(Test-Path -LiteralPath (Join-Path $Path 'aplot-component.json'))) { return $false }
-  if ($Id -eq 'strata') { return (Test-Path -LiteralPath (Join-Path $Path 'setup.py') -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $Path '.venv\Scripts\python.exe') -PathType Leaf) }
+  if ($Id -eq 'strata') {
+    $legacyPython=Test-Path -LiteralPath (Join-Path $Path '.venv\Scripts\python.exe') -PathType Leaf
+    $bundledPython=(Test-Path -LiteralPath (Join-Path $Path 'BUNDLE.json') -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $Path 'python\python.exe') -PathType Leaf)
+    return (Test-Path -LiteralPath (Join-Path $Path 'setup.py') -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $Path 'serve\server.py') -PathType Leaf) -and ($legacyPython -or $bundledPython)
+  }
   if ($Id -eq 'basalt') { return (Test-Path -LiteralPath (Join-Path $Path 'bin\basalt.exe') -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $Path 'serve\server.py') -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $Path '.venv\Scripts\python.exe') -PathType Leaf) }
   if ($Id -eq 'hermes') { return (Test-Path -LiteralPath (Join-Path $Path 'tui_gateway\entry.py') -PathType Leaf) -and ((Test-Path -LiteralPath (Join-Path $Path '.venv\Scripts\python.exe') -PathType Leaf) -or (Test-Path -LiteralPath (Join-Path $Path 'venv\Scripts\python.exe') -PathType Leaf)) }
   if ($Id -eq 'claude') { return ([IO.Path]::GetFileName($Path) -ieq 'claude.exe') -and (Test-Path -LiteralPath $Path -PathType Leaf) }
@@ -142,7 +146,11 @@ function Get-Existing($Catalog,[string]$Root,[string]$Executable) {
   }
   $manifest = Join-Path $Root 'installations.json'
   if (Test-Path -LiteralPath $manifest) {
-    try { foreach ($item in (Get-Content -LiteralPath $manifest -Raw -Encoding UTF8 | ConvertFrom-Json).components) { if (!$result.ContainsKey($item.id) -and (Test-ComponentPath $item.id $item.path)) { $result[$item.id]=$item.path } } } catch { Write-Verbose 'Unreadable old component manifest.' }
+    try {
+      foreach ($item in (Get-Content -LiteralPath $manifest -Raw -Encoding UTF8 | ConvertFrom-Json).components) {
+        if (Test-ComponentPath $item.id $item.path) { $result[$item.id]=$item.path }
+      }
+    } catch { Write-Verbose 'Unreadable old component manifest.' }
   }
   $candidates = @{
     llama_cpp=@(); claude=@((Join-Path $env:USERPROFILE '.local/bin/claude.exe'));codex=@();strata=@();basalt=@();hermes=@((Join-Path $env:LOCALAPPDATA 'hermes\hermes-agent'))
@@ -249,7 +257,25 @@ function Expand-VerifiedZip([string]$Archive,[string]$Destination) {
   } finally { $zip.Dispose() }
 }
 function Expand-VerifiedTarGz([string]$Archive,[string]$Destination,[string]$Python) {
-  if (!(Test-Path -LiteralPath $Python -PathType Leaf)) { throw 'Python is required to extract the verified Strata engine archive.' }
+  if (!$Python) {
+    $tar=Join-Path $env:SystemRoot 'System32\tar.exe'
+    Write-InstallProgress 'extract' 'Проверяем и распаковываем архив'
+    $entries=@(& $tar -tf $Archive)
+    if ($LASTEXITCODE -ne 0 -or !$entries.Count) { throw 'Could not read the component archive.' }
+    foreach ($entry in $entries) {
+      $name=$entry.Replace('\','/').TrimEnd('/')
+      if ($name -notmatch '^[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$' -or $name -match '(^|/)[.]{1,2}(/|$)') {
+        throw 'Unsafe path in component archive.'
+      }
+    }
+    $details=@(& $tar -tvf $Archive)
+    if ($LASTEXITCODE -ne 0 -or $details.Count -ne $entries.Count -or @($details | Where-Object {$_ -notmatch '^[-d]' -or $_ -match ' link to '}).Count) {
+      throw 'Unsupported link or special file in component archive.'
+    }
+    Invoke-Checked $tar @('-xf',$Archive,'-C',$Destination)
+    return
+  }
+  if (!(Test-Path -LiteralPath $Python -PathType Leaf)) { throw 'The Python runtime required by the Strata engine is missing.' }
   $scriptPath=Join-Path $env:TEMP ('aplot-extract-'+[guid]::NewGuid()+'.py')
   $script=@'
 import pathlib
@@ -414,7 +440,9 @@ function Install-GitRuntime($Catalog,[string]$Root) {
   Invoke-Checked $installer @('/VERYSILENT','/NORESTART','/SP-','/CURRENTUSER','/NOICONS') @(0,3010)
 }
 function Install-One($Item,$Catalog,[string]$Root,[string]$PreviousPath='') {
-  $target=Join-Path (Join-Path $Root $Item.id) $Item.version
+  $strataControl=$Item.method -eq 'strata-control'
+  $directory=if ($strataControl) {'control-'+$Item.version} else {$Item.version}
+  $target=Join-Path (Join-Path $Root $Item.id) $directory
   $ready=Join-Path $target 'aplot-component.json'
   if (!$SkipDependencies -and 'git' -in @($Item.dependencyIds)) { Install-GitRuntime $Catalog $Root }
   if (!$SkipDependencies -and 'msvc' -in @($Item.dependencyIds)) { Install-VcRuntime $Catalog $Root }
@@ -453,7 +481,7 @@ function Install-One($Item,$Catalog,[string]$Root,[string]$PreviousPath='') {
     $archive=if ($Item.method -in @('archive','basalt')) {$Item.artifacts.binary} else {$Item.artifacts.source}
     Expand-VerifiedArchive (Get-VerifiedArchive $archive $Root) $stage
     if ($Item.method -eq 'basalt' -and (Test-Path -LiteralPath (Join-Path $stage 'bin\basalt.exe') -PathType Leaf)) { $source=$stage }
-    elseif ($Item.method -ne 'archive') {
+    elseif ($Item.method -notin @('archive','strata-control')) {
       $folders=@(Get-ChildItem -LiteralPath $stage -Directory)
       if ($folders.Count -ne 1) { throw 'Unexpected official source archive structure.' }
       $source=$folders[0].FullName
@@ -463,7 +491,20 @@ function Install-One($Item,$Catalog,[string]$Root,[string]$PreviousPath='') {
     [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target))|Out-Null
     Move-Item -LiteralPath $source -Destination $target
   } elseif (!(Test-Path -LiteralPath (Join-Path $target 'aplot-installing.json'))) { throw 'Unrecognized existing directory; it will not be overwritten.' }
-  if ($Item.method -in @('strata','hermes','basalt')) {
+  if ($strataControl) {
+    Write-InstallProgress 'python' 'Проверяем Python из пакета Strata Control'
+    $python=Join-Path $target 'python\python.exe'
+    $bundle=Get-Content -LiteralPath (Join-Path $target 'BUNDLE.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($bundle.component -ne 'strata-control' -or $bundle.target -ne 'windows-x86_64' -or $bundle.version -ne $Item.version) { throw 'Unexpected Strata Control bundle.' }
+    $enginePackage=Install-StrataEngineComponent $python $target $Root $Item.artifacts.$artifactKey $artifactKey
+    Write-InstallProgress 'configure' 'Настраиваем Strata Control'
+    Invoke-Checked $python @('-X','utf8',(Join-Path $script:InstallerDirectory 'apply_strata_patch.py'),$target,(Join-Path $script:InstallerDirectory 'strata-control-api.patch'),'--relocate')
+    Invoke-Checked $python @('-X','utf8',(Join-Path $script:InstallerDirectory 'prepare_strata_control.py'),$target,$PreviousPath)
+    Write-InstallProgress 'validate' 'Проверяем запуск Strata Control и движка'
+    Invoke-Checked $python @('-X','utf8',(Join-Path $target 'strata.py'),'--help')
+    Invoke-Checked (Join-Path $enginePackage 'strata.exe') @('--help')
+    $path=$target
+  } elseif ($Item.method -in @('strata','hermes','basalt')) {
     Write-InstallProgress 'python' 'Подготавливаем Python и менеджер пакетов'
     $uv=if (!$SkipDependencies) { Get-Uv $Catalog $Root } else { '' }
     $python=Join-Path $target '.venv\Scripts\python.exe'
@@ -511,7 +552,9 @@ function Install-One($Item,$Catalog,[string]$Root,[string]$PreviousPath='') {
     else { Invoke-Checked $path @('--help') }
   }
   if (!(Test-ComponentPath $Item.id $path -AllowIncomplete)) { throw 'Component validation failed.' }
-  [IO.File]::WriteAllText($ready,(@{id=$Item.id;version=$Item.version;path=$path;repository=$Item.repository}|ConvertTo-Json),$script:Utf8)
+  $marker=@{id=$Item.id;version=$Item.version;path=$path;repository=$Item.repository}
+  if ($strataControl) {$marker.packageVersion=$Item.version}
+  [IO.File]::WriteAllText($ready,($marker|ConvertTo-Json),$script:Utf8)
   Publish-Location $Root $Item $path $PreviousPath
   Write-InstallProgress 'ready' ($Item.name+' готов') 100
   return $path

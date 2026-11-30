@@ -1,3 +1,4 @@
+use crate::strata::python_path;
 use serde::Serialize;
 use serde_json::Value;
 use std::{
@@ -89,10 +90,6 @@ fn append_bounded(target: &mut String, line: &str) {
             .unwrap_or(0);
         target.drain(..boundary);
     }
-}
-
-fn python_path(root: &Path) -> PathBuf {
-    root.join(".venv").join("Scripts").join("python.exe")
 }
 
 fn run_family(family: &str) -> Result<&'static str, String> {
@@ -686,7 +683,9 @@ pub async fn update_strata_engine(
         "Preparing a signed engine update…",
     );
     let mut result = run_update(&app, family, &root).await?;
-    if matches!(result.status.as_str(), "updated" | "installed" | "upToDate") {
+    if !root.join("BUNDLE.json").is_file()
+        && matches!(result.status.as_str(), "updated" | "installed" | "upToDate")
+    {
         let newest = ["qwen", "deepseek"]
             .into_iter()
             .filter_map(|family| installed_engine(&root, family).map(|(version, _)| version))

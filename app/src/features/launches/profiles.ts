@@ -4,7 +4,7 @@ import type { LaunchConfig } from "../../types/config";
 const ENGINE_KEYS: Record<ServerEngine, readonly (keyof AppSettings)[]> = {
   llama_cpp: ["binaryPath", "serverMode", "routerHost", "routerPort", "routerMaxLoadedModels", "routerAutoload", "routerApiKey"],
   strata: ["strataRootPath", "strataConfigPath", "strataHost", "strataPort", "strataApiKey"],
-  basalt: ["basaltRootPath"],
+  basalt: ["basaltRootPath", "basaltConfigPath"],
 };
 
 export function isSupportedProfileEngine(engine: string | undefined): engine is ServerEngine {
@@ -34,8 +34,9 @@ export function restoreEngineOptions(config: LaunchConfig, settings: AppSettings
   const engine = config.engine ?? settings.serverEngine;
   if (!engine || !isSupportedProfileEngine(engine)) return settings;
   const snapshot = config.engineOptions?.[engine];
-  if (!snapshot) return { ...settings, serverEngine: engine };
   const patch: Partial<AppSettings> = { serverEngine: engine };
+  if (engine === "basalt") patch.basaltConfigPath = "";
+  if (!snapshot) return { ...settings, ...patch };
   for (const key of ENGINE_KEYS[engine]) {
     if (Object.prototype.hasOwnProperty.call(snapshot, key)) {
       (patch as Record<string, unknown>)[key] = structuredClone(snapshot[key]);

@@ -9,6 +9,22 @@ SPEC.loader.exec_module(PATCH)
 
 
 class InstallerPatchTest(unittest.TestCase):
+    def test_control_patch_relocates_unambiguous_context_and_is_idempotent(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            file = root / 'server.py'
+            patch = root / 'change.patch'
+            context = 'first\nold\nlast\n'
+            patch.write_text('--- a/server.py\n+++ b/server.py\n@@ -1,3 +1,3 @@\n first\n-old\n+new\n last\n', encoding='utf-8')
+            file.write_text('header\n' + context, encoding='utf-8')
+            PATCH.apply(root, patch, relocate=True)
+            PATCH.apply(root, patch, relocate=True)
+            self.assertEqual(file.read_text(), 'header\nfirst\nnew\nlast\n')
+            file.write_text(context + context, encoding='utf-8')
+            with self.assertRaises(ValueError):
+                PATCH.apply(root, patch, relocate=True)
+            self.assertEqual(file.read_text(), context + context)
+
     def test_append_at_eof_is_applied_once(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

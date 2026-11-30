@@ -131,7 +131,7 @@ export async function createRunStartRequest(input: RunLaunchInput): Promise<Star
     contextTokens = Math.max(config.ctxSize, 0);
   } else {
     launch = {
-      rootPath: activeSettings.basaltRootPath, modelPath: config.modelPath, host: config.host,
+      rootPath: activeSettings.basaltRootPath, modelPath: config.modelPath, configPath: activeSettings.basaltConfigPath, host: config.host,
       port: config.port, apiKey: config.apiKey || undefined, contextTokens: config.ctxSize, parallel: config.parallel,
     };
     modelId = config.modelPath;

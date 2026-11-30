@@ -120,6 +120,11 @@ pub(crate) fn publish(root: &Path, version: &str) -> Result<Option<PathBuf>, Str
         }
         rebase(&mut value, &old, &new);
         if path == marker_path {
+            if value["packageVersion"].is_null() {
+                value["packageVersion"] = crate::component_updates::strata_package_version(root)
+                    .map(Value::String)
+                    .unwrap_or_else(|| value["version"].clone());
+            }
             value["version"] = Value::String(version.into());
             value["path"] = Value::String(new.clone());
         }

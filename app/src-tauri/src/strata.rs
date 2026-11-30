@@ -47,7 +47,11 @@ pub(crate) fn root_path(value: &str) -> Result<PathBuf, String> {
     Ok(root)
 }
 
-fn python_path(root: &Path) -> PathBuf {
+pub(crate) fn python_path(root: &Path) -> PathBuf {
+    let bundled = root.join("python").join("python.exe");
+    if bundled.is_file() && root.join("BUNDLE.json").is_file() {
+        return bundled;
+    }
     root.join(".venv").join("Scripts").join("python.exe")
 }
 

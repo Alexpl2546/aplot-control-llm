@@ -1,4 +1,4 @@
-"""Apply the reviewed Aplot patch to its pinned Strata source without requiring Git."""
+"""Apply the reviewed Aplot patch to Strata without requiring Git."""
 from pathlib import Path
 import re
 import sys
@@ -26,7 +26,7 @@ def parse_patch(source):
     return files
 
 
-def apply_text(text, hunks, reverse=False):
+def apply_text(text, hunks, reverse=False, relocate=False):
     lines = text.splitlines(keepends=True)
     output = []
     cursor = 0
@@ -38,16 +38,22 @@ def apply_text(text, hunks, reverse=False):
         # it targets EOF. Without this check an append can match its unchanged
         # prefix again on every retry and duplicate the added section.
         at_eof = bool(hunk['lines']) and hunk['lines'][-1][0] in ('+', '-')
+        if relocate and not at_eof:
+            matches = [index for index in range(cursor, len(lines) - len(old) + 1)
+                       if lines[index:index + len(old)] == old]
+            if len(matches) != 1:
+                raise ValueError('Patch context is missing or ambiguous')
+            position = matches[0]
         if (position < cursor or lines[position:position + len(old)] != old
                 or (at_eof and position + len(old) != len(lines))):
-            raise ValueError('Patch context does not match the pinned source')
+            raise ValueError('Patch context does not match the source')
         output.extend(lines[cursor:position])
         output.extend(new)
         cursor = position + len(old)
     return ''.join(output + lines[cursor:])
 
 
-def apply(root, patch):
+def apply(root, patch, relocate=False):
     root = Path(root).resolve()
     updates = []
     for file in parse_patch(Path(patch).read_text(encoding='utf-8')):
@@ -56,9 +62,9 @@ def apply(root, patch):
             raise ValueError('Patch file is outside the Strata source')
         original = path.read_text(encoding='utf-8')
         try:
-            updated = apply_text(original, file['hunks'])
+            updated = apply_text(original, file['hunks'], relocate=relocate)
         except ValueError:
-            apply_text(original, file['hunks'], reverse=True)
+            apply_text(original, file['hunks'], reverse=True, relocate=relocate)
             continue  # Already applied; do not apply it twice on a retry.
         updates.append((path, updated))
     for path, updated in updates:
@@ -66,4 +72,4 @@ def apply(root, patch):
 
 
 if __name__ == '__main__':
-    apply(sys.argv[1], sys.argv[2])
+    apply(sys.argv[1], sys.argv[2], relocate=sys.argv[3:] == ['--relocate'])

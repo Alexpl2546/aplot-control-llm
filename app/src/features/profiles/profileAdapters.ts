@@ -22,7 +22,7 @@ export type ProfileLaunchConfig = Omit<LaunchConfig, "engineOptions"> & {
 export function engineOptionsFromSettings(settings: AppSettings, engine: ServerEngine): EngineOptionsSnapshot {
   switch (engine) {
     case "basalt":
-      return { engine, values: { basaltRootPath: settings.basaltRootPath } };
+      return { engine, values: { basaltRootPath: settings.basaltRootPath, basaltConfigPath: settings.basaltConfigPath } };
     case "llama_cpp":
       return {
         engine,
@@ -79,11 +79,15 @@ export function restoreEngineOptions(
 ): AppSettings {
   const values = profileConfig.engineOptions?.values;
   const engine = profileConfig.engineOptions?.engine ?? profileConfig.engine;
-  if (!values || !engine) return settings;
+  if (!values || !engine) return engine === "basalt" ? { ...settings, basaltConfigPath: "" } : settings;
 
   switch (engine) {
     case "basalt":
-      return { ...settings, basaltRootPath: stringValue(values.basaltRootPath, settings.basaltRootPath) };
+      return {
+        ...settings,
+        basaltRootPath: stringValue(values.basaltRootPath, settings.basaltRootPath),
+        basaltConfigPath: stringValue(values.basaltConfigPath, ""),
+      };
     case "llama_cpp":
       return {
         ...settings,

@@ -109,15 +109,11 @@ pub(crate) fn prepare(request: &mut RunRequest) -> Result<Prepared, String> {
         "basalt" => {
             let p: crate::basalt::StartBasaltServerRequest =
                 serde_json::from_value(request.launch.clone()).map_err(|e| e.to_string())?;
-            let (p, _model) = crate::basalt::prepare_start_request(p)?;
-            request.launch["resolvedModelPaths"] = serde_json::json!([
-                crate::engine_adapters::argument_value(&p.args, &["--model"])
-                    .ok_or("Basalt model path is required")?
-            ]);
+            let (p, model_path) = crate::basalt::prepare_start_request(p)?;
+            let model_path = model_path.to_string_lossy().into_owned();
+            request.launch["resolvedModelPaths"] = serde_json::json!([&model_path]);
             if request.model_id.trim().is_empty() {
-                request.model_id = crate::engine_adapters::argument_value(&p.args, &["--model"])
-                    .ok_or("Basalt model path is required")?
-                    .to_string();
+                request.model_id = model_path;
             }
             request.context_tokens = p
                 .args

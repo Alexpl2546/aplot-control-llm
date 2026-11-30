@@ -102,7 +102,7 @@ fn valid(id: &str, path: &Path) -> bool {
         "strata" => {
             path.join("setup.py").is_file()
                 && path.join("serve/server.py").is_file()
-                && path.join(".venv/Scripts/python.exe").is_file()
+                && crate::strata::python_path(path).is_file()
         }
         "basalt" => {
             path.join("bin/basalt.exe").is_file()
@@ -160,6 +160,18 @@ pub(crate) fn relocated_path(id: &str, path: &str) -> PathBuf {
         }
     }
     PathBuf::from(path)
+}
+
+pub(crate) fn relocated_managed_executable(id: &str, path: &str) -> PathBuf {
+    let managed = component_roots_for(None).iter().any(|root| {
+        crate::strata_installation::rebase_path(path, &root.join(id).to_string_lossy(), "")
+            .is_some()
+    });
+    if managed {
+        relocated_path(id, path)
+    } else {
+        PathBuf::from(path)
+    }
 }
 pub(crate) fn apply_defaults(settings: &mut crate::settings::AppSettings) {
     apply_locations(settings, managed_locations());

@@ -42,7 +42,7 @@ export function ComponentFailure({ id }: { id: string }) {
   return <div className="componentError isInCard" role="alert"><p>{t(key === "components.update.failed" && failed.mode === "install" ? "components.install.failed" : key)}</p><details><summary>{t("components.details")}</summary><pre>{failed.error}</pre></details></div>;
 }
 
-/** One-click install from the catalog bundled with this Aplot build. */
+/** One-click install of the Aplot-managed version from the component catalog. */
 export function ComponentInstallButton({ id, className }: { id: string; className?: string }) {
   const { t, i18n } = useTranslation();
   const catalog = useComponentJobs(state => state.catalog);

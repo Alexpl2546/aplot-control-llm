@@ -79,7 +79,7 @@ pub(crate) fn discovered_executable() -> Option<PathBuf> {
 pub(crate) fn configured(app: &AppHandle) -> Result<PathBuf, String> {
     let config = crate::db::connection_data_dir(app)?.join("codex-executable.txt");
     if let Ok(p) = std::fs::read_to_string(config) {
-        let path = PathBuf::from(p.trim());
+        let path = crate::components::relocated_managed_executable("codex", p.trim());
         if path.is_file()
             && path
                 .extension()
